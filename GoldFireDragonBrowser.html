@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐉 GoldFireDragon - 모든 브라우저 호환 풀버전</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: white;
+            background: #0b0b1a;
+        }
+
+        .home {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-image: url('https://cdn-ai.onspace.ai/onspace/project/code/latest/9besdg-WnErExyYPJsw8ZZVzFgW6p-1776522606805196/GoldFireDragonBrowser%20home%20page.jpg');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .logo {
+            width: 180px;
+            margin-bottom: 45px;
+            filter: drop-shadow(0 0 35px #ffd700);
+        }
+
+        .search-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .search-box {
+            display: flex;
+            background: rgba(30, 24, 60, 0.92);
+            border: 2px solid #ffd700;
+            border-radius: 9999px;
+            padding: 8px;
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.4);
+            backdrop-filter: blur(12px);
+        }
+
+        .search-box input {
+            border: none;
+            outline: none;
+            padding: 16px 24px;
+            background: transparent;
+            color: #ffd700;
+            width: 400px;
+            font-size: 17px;
+        }
+
+        .search-box input::placeholder {
+            color: #ccaa66;
+        }
+
+        .main-btn {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border: none;
+            padding: 16px 50px;
+            margin-top: 25px;
+            border-radius: 9999px;
+            color: #1a1200;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 12px 35px rgba(255, 215, 0, 0.6);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        #results {
+            display: none;
+            position: absolute;
+            top: 380px;
+            width: 90%;
+            max-width: 800px;
+            background: rgba(20, 20, 40, 0.95);
+            border-radius: 16px;
+            padding: 20px;
+            max-height: 55vh;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .result-item {
+            padding: 16px;
+            margin: 10px 0;
+            background: rgba(255, 215, 0, 0.15);
+            border-radius: 12px;
+            border-left: 5px solid #ffd700;
+            cursor: pointer;
+        }
+
+        .result-item:hover {
+            background: rgba(255, 215, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="home">
+        <button class="close-btn" onclick="toggleUI()">✕</button>
+
+        <div id="uiContainer" class="search-area">
+            <img class="logo" 
+                 src="https://cdn-ai.onspace.ai/onspace/project/code/latest/9besdg-WnErExyYPJsw8ZZVzFgW6p-1776522606861847/GoldFireDragonBrowser%20logo.jpg" 
+                 alt="FireDragon Logo">
+
+            <div class="search-box">
+                <input id="q" type="text" placeholder="검색어 또는 차단된 URL 입력..." 
+                       onkeydown="if(event.key === 'Enter') japanSearch()">
+                <button onclick="localSearch()">등록된 사이트 검색</button>
+            </div>
+
+            <button class="main-btn" onclick="japanSearch()">
+                🚀 일본 IP 109.123.230.28 + 한국어 + 강제 데스크탑 모드 실행
+            </button>
+        </div>
+
+        <!-- 등록된 사이트 결과 -->
+        <div id="results"></div>
+    </div>
+
+    <!-- 사이트 추가 폼 -->
+    <div id="addForm" style="display:none; position:absolute; top:320px; background:rgba(20,20,40,0.98); padding:25px; border-radius:16px; width:90%; max-width:460px;">
+        <h3 style="color:#ffd700; margin-bottom:15px;">사이트 추가</h3>
+        <input id="addTitle" placeholder="사이트 이름" style="width:100%; padding:12px; margin:8px 0; background:#1a1a2e; border:none; color:white; border-radius:8px;"><br>
+        <input id="addUrl" placeholder="URL[](https://...)" style="width:100%; padding:12px; margin:8px 0; background:#1a1a2e; border:none; color:white; border-radius:8px;"><br>
+        <button onclick="addSite()" style="background:#ffd700; color:#1a1200; border:none; padding:12px 24px; margin-top:15px; border-radius:9999px; font-weight:bold;">등록</button>
+        <button onclick="hideAddForm()" style="background:#555; color:white; border:none; padding:12px 24px; margin-top:15px; margin-left:8px; border-radius:9999px;">취소</button>
+    </div>
+
+    <script>
+        let sites = JSON.parse(localStorage.getItem('fireDragonSites')) || [];
+
+        function saveSites() {
+            localStorage.setItem('fireDragonSites', JSON.stringify(sites));
+        }
+
+        function toggleUI() {
+            const ui = document.getElementById("uiContainer");
+            ui.style.opacity = (ui.style.opacity === "0") ? "1" : "0";
+            ui.style.pointerEvents = (ui.style.opacity === "0") ? "none" : "auto";
+        }
+
+        // 등록된 사이트 검색
+        function localSearch() {
+            const query = document.getElementById("q").value.trim().toLowerCase();
+            const resultsDiv = document.getElementById("results");
+            resultsDiv.innerHTML = "";
+            resultsDiv.style.display = "block";
+
+            if (!query) {
+                resultsDiv.innerHTML = `<p style="color:#ffd700; text-align:center;">검색어를 입력해주세요.</p>`;
+                return;
+            }
+
+            let found = false;
+            sites.forEach(site => {
+                if (site.title.toLowerCase().includes(query)) {
+                    found = true;
+                    const div = document.createElement("div");
+                    div.className = "result-item";
+                    div.innerHTML = `<strong>${site.title}</strong>`;
+                    div.onclick = () => window.open(site.url, "_blank");
+                    resultsDiv.appendChild(div);
+                }
+            });
+
+            if (!found) {
+                resultsDiv.innerHTML = `<p style="color:#ccaa66; text-align:center;">등록된 링크가 없습니다.</p>`;
+            }
+        }
+
+        function showAddForm() {
+            document.getElementById("addForm").style.display = "block";
+        }
+
+        function hideAddForm() {
+            document.getElementById("addForm").style.display = "none";
+            document.getElementById("addTitle").value = "";
+            document.getElementById("addUrl").value = "";
+        }
+
+        function addSite() {
+            const title = document.getElementById("addTitle").value.trim();
+            let url = document.getElementById("addUrl").value.trim();
+            if (!title || !url) {
+                alert("사이트 이름과 URL을 모두 입력해주세요.");
+                return;
+            }
+            if (!url.startsWith("http")) url = "https://" + url;
+
+            sites.push({ title: title, url: url });
+            saveSites();
+            hideAddForm();
+            alert("사이트가 등록되었습니다!");
+        }
+
+        // 일본 IP 109.123.230.28 + 한국어 + 강제 데스크탑 모드 (모든 브라우저 호환)
+        function japanSearch() {
+            let input = document.getElementById("q").value.trim();
+            if (!input) {
+                alert("검색어 또는 URL을 입력해주세요!");
+                return;
+            }
+
+            let finalUrl;
+
+            if (input.startsWith("http://") || input.startsWith("https://")) {
+                finalUrl = input;
+            } else {
+                // 모든 브라우저 호환을 위한 표준 데스크탑 User-Agent (당신이 준 UA 기반으로 최적화)
+                const desktopUA = "Mozilla/9.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 FireDragon/135.0";
+                finalUrl = `http://www.google.co.jp/?gl=jp&hl=ko&safe=off&desktop=true&ua=${encodeURIComponent(desktopUA)}&q=` + encodeURIComponent(input);
+            }
+
+            window.open(finalUrl, "_blank");
+        }
+    </script>
+</body>
+</html>
